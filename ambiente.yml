@@ -1,0 +1,21 @@
+name: previsao-precos-imoveis-california
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      # Versões usadas para gerar os resultados do README
+      - numpy==2.2.6
+      - pandas==2.3.3
+      - pyarrow==26.0.1
+      - scikit-learn==1.7.2
+      - joblib==1.6.0
+      - matplotlib==3.10.9
+      - seaborn==0.13.2
+      - geopandas==1.1.4
+      - shapely==2.1.2
+      - pyproj==3.8.0
+      - folium==0.20.0
+      - branca==0.8.2
+      - ipykernel==7.4.0

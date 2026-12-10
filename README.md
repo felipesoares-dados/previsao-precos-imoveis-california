@@ -1,86 +1,110 @@
-# Modelo de projeto de ciência de dados
+# Previsão de preços de imóveis na Califórnia
 
-Modelo de projeto de ciência de dados para ser utilizado como referência em projetos
-futuros. Desenvolvido por mim, [Francisco Bustamante](https://github.com/chicolucio),
-para alunos iniciantes em ciência de dados de meus cursos e mentorias.
+Projeto de regressão que estima o **valor mediano das casas** de grupos de blocos censitários da
+Califórnia (censo dos EUA de 1990). Cobre o caminho completo: análise exploratória, limpeza
+reprodutível, análise geográfica por condado e comparação de modelos com scikit-learn.
 
-Inspiração: [Cookiecutter Data Science](https://drivendata.github.io/cookiecutter-data-science/)
+**Resultado:** o modelo final (Ridge com features polinomiais de grau 3) erra em média
+**US$ 35 mil (18,5% do valor médio das casas)** no conjunto de teste e explica **73%** da variação
+dos preços (R² = 0,734), contra R² = 0,668 da regressão linear simples.
 
-Clique no botão **Use this template** para criar um novo repositório com base neste modelo.
+![Valor mediano das casas e renda mediana por condado](relatorios/imagens/03_mapas_condados.png)
 
-## Organização do projeto
+## Resultados
+
+Avaliação em 3.513 linhas (20% dos dados), separadas **antes** de qualquer decisão de modelagem e
+estratificadas por faixa de renda:
+
+| Modelo | RMSE (US$) | MAE (US$) | R² |
+|---|---|---|---|
+| **Ridge (grau 3, alpha = 10)** | **49.464** | **35.012** | **0,734** |
+| Regressão linear (referência) | 55.257 | 41.084 | 0,668 |
+| Dummy (sempre a média) | 95.972 | 76.971 | 0,000 |
+
+O valor médio das casas no conjunto de teste é de US$ 189.306.
+
+![Comparação dos modelos na validação cruzada](relatorios/imagens/04_comparacao_modelos.png)
+
+O que os notebooks mostram:
+
+- Os dados brutos têm **valores truncados**: 4,7% das casas estão no teto de US$ 500.001 e 6,2% têm idade 52, o máximo registrado. Essas linhas foram removidas para o modelo não aprender um preço que não é real.
+- A renda mediana é o preditor mais forte (correlação de 0,69 com o valor), mas **a localização carrega informação além da renda**: San Francisco tem renda mediana menor que Orange e Contra Costa e valor mediano maior que os dois.
+- Ridge e ElasticNet ficaram praticamente empatados na validação cruzada (RMSE de 50,9 mil contra 51,6 mil, diferença menor que o desvio entre os folds).
+- O modelo **superestima as casas mais baratas e subestima as mais caras**: viés médio de +US$ 18 mil nos 20% mais baixos e de −US$ 44 mil nos 20% mais altos.
+
+## Estrutura do projeto
 
 ```
-├── .env               <- Arquivo de variáveis de ambiente (não versionar)
-├── .gitignore         <- Arquivos e diretórios a serem ignorados pelo Git
-├── ambiente.yml       <- O arquivo de requisitos para reproduzir o ambiente de análise
-├── LICENSE            <- Licença de código aberto se uma for escolhida
-├── README.md          <- README principal para desenvolvedores que usam este projeto.
-|
-├── dados              <- Arquivos de dados para o projeto.
-|
-├── modelos            <- Modelos treinados e serializados, previsões de modelos ou resumos de modelos
-|
-├── notebooks          <- Cadernos Jupyter. A convenção de nomenclatura é um número (para ordenação),
-│                         as iniciais do criador e uma descrição curta separada por `-`, por exemplo
-│                         `01-fb-exploracao-inicial-de-dados`.
+├── .env.exemplo
+├── .gitignore
+├── ambiente.yml            <- Ambiente conda com as versões usadas
+├── LICENSE
+├── README.md
 │
-|   └──src             <- Código-fonte para uso neste projeto.
-|      │
-|      ├── __init__.py  <- Torna um módulo Python
-|      ├── config.py    <- Configurações básicas do projeto
-|      └── graficos.py  <- Scripts para criar visualizações exploratórias e orientadas a resultados
-|
-├── referencias        <- Dicionários de dados, manuais e todos os outros materiais explicativos.
-|
-├── relatorios         <- Análises geradas em HTML, PDF, LaTeX, etc.
-│   └── imagens        <- Gráficos e figuras gerados para serem usados em relatórios
+├── dados/                  <- Não versionada (ver "Como reproduzir")
+│
+├── modelos/
+│   ├── ridge_holdout_target_quantile.joblib    <- Modelo final deste projeto (notebook 04)
+│   └── ridge_polyfeat_target_quantile.joblib   <- Modelo do material do curso (treinado com todos os dados)
+│
+├── notebooks/
+│   ├── 01-fs-analise-exploratoria.ipynb
+│   ├── 02-fs-limpeza-e-engenharia-de-atributos.ipynb
+│   ├── 03-fs-analise-geografica.ipynb
+│   ├── 04-fs-modelagem.ipynb
+│   └── src/                <- Código reutilizado pelos notebooks (config, graficos, models, auxiliares)
+│
+├── referencias/            <- Dicionário de dados
+│
+└── relatorios/
+    ├── imagens/            <- Figuras geradas pelos notebooks
+    └── mapa_valor_mediano_por_condado.html   <- Mapa interativo (abrir no navegador)
 ```
 
-## Configuração do ambiente
+Cada notebook termina com uma seção de conclusões.
 
-1. Faça o clone do repositório que será criado a partir deste modelo.
+## Como reproduzir
 
-    ```bash
-    git clone ENDERECO_DO_REPOSITORIO
-    ```
+1. Crie o ambiente:
 
-2. Crie um ambiente virtual para o seu projeto utilizando o gerenciador de ambientes de sua preferência.
+   ```bash
+   conda env create -f ambiente.yml
+   conda activate previsao-precos-imoveis-california
+   ```
 
-    a. Caso esteja utilizando o `conda`, exporte as dependências do ambiente para o arquivo `ambiente.yml`:
+2. Coloque na pasta `dados/` os arquivos de entrada (a pasta não está no repositório):
+   - `housing.csv.zip`: o dataset *California Housing Prices* compactado (ver Créditos);
+   - `california_counties.geojson`: contornos dos condados da Califórnia, usado no notebook 03.
 
-      ```bash
-      conda env export > ambiente.yml
-      ```
+3. Execute os notebooks **na ordem 01 → 02 → 03 → 04**. O notebook 02 gera o `dados/housing_clean.parquet`
+   que o 03 e o 04 leem. Os resultados são determinísticos (`random_state = 42`).
 
-    b. Caso esteja utilizando outro gerenciador de ambientes, exporte as dependências
-    para o arquivo `requirements.txt` ou outro formato de sua preferência. Adicione o
-    arquivo ao controle de versão, removendo o arquivo `ambiente.yml`.
+O modelo salvo só carrega de forma confiável com as versões do `ambiente.yml`, principalmente a do
+scikit-learn.
 
-3. Verifique o arquivo `notebooks/01-fb-exemplo.ipynb` para exemplos
-de uso do código.
-4. Renomeie o arquivo `notebooks/01-fb-exemplo.ipynb` para um nome
-mais apropriado ao seu projeto. E siga a convenção de nomenclatura para os demais
-notebooks.
-5. Remova arquivos de exemplo e adicione os arquivos de dados e notebooks do seu
-projeto.
-6. Verifique o arquivo `notebooks/src/config.py` para configurações básicas do projeto.
-Modifique conforme necessário, adicionando ou removendo caminhos de arquivos e
-diretórios.
-7. Atualize o arquivo `referencias/01_dicionario_de_dados.md` com o dicionário de dados
-do seu projeto.
-8. Atualize o `README.md` com informações sobre o seu projeto.
-9. Adicione uma licença ao projeto. Clique
-[aqui](https://docs.github.com/pt/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
-se precisar de ajuda para escolher uma licença.
-10. Renomeie o arquivo `.env.exemplo` para `.env`
-11. Adicione variáveis de ambiente sensíveis ao arquivo `.env`.
+## Decisões técnicas
 
-Por padrão, o arquivo `.gitignore` já está configurado para ignorar arquivos de dados e
-arquivos de Notebook (para aqueles que usam ferramentas como
-[Jupytext](https://jupytext.readthedocs.io/en/latest/) e similares). Adicione ou remova
-outros arquivos e diretórios do `.gitignore` conforme necessário. Caso deseje adicionar
-forçadamente um Notebook ao controle de versão, faça um commit forçado com o
-comando `git add --force NOME_DO_ARQUIVO.ipynb`.
+- **Limpeza explícita e conferida.** As regras do notebook 02 mostram quantas linhas cada uma remove (20.640 → 17.564) e o resultado é comparado com o arquivo limpo do projeto.
+- **Teste separado desde o início.** Comparação e ajuste de hiperparâmetros usam validação cruzada (5 folds) só no treino; o teste é medido uma vez.
+- **Pré-processamento dentro do pipeline**, para a validação cruzada não vazar informação entre treino e validação.
+- **Alvo transformado** com `QuantileTransformer`, porque o preço tem distribuição assimétrica; as previsões voltam para dólares automaticamente.
+- **Mapa leve:** os polígonos dos condados são simplificados antes de ir para o HTML.
 
-Para mais informações sobre como usar Git e GitHub, [clique aqui](https://cienciaprogramada.com.br/2021/09/guia-definitivo-git-github/). Sobre ambientes virtuais, [clique aqui](https://cienciaprogramada.com.br/2020/08/ambiente-virtual-projeto-python/).
+## Limitações
+
+- Os dados são de **1990**: o projeto demonstra a metodologia e não serve para estimar preços atuais.
+- As casas com valor truncado (acima de US$ 500 mil) foram removidas, então o modelo não cobre esse segmento.
+- O grau polinomial 3 é o limite da grade pesquisada, e os coeficientes de um modelo polinomial não são interpretáveis um a um.
+- Não foram testados modelos baseados em árvores.
+
+## Próximos passos
+
+- Comparar com um modelo baseado em árvores (como gradient boosting).
+- Aplicativo interativo em Streamlit: escolher o condado, ajustar renda e idade das casas e ver a estimativa no mapa (planejado).
+
+## Créditos
+
+- **Estrutura do projeto:** baseada no [Modelo de projeto de ciência de dados](https://github.com/chicolucio), de Francisco Bustamante, usado como modelo para este portfólio e licenciado sob MIT (ver `LICENSE`, que mantém o aviso de copyright dele). Alguns arquivos de apoio vêm do material do curso do mesmo autor.
+- **Dados:** [California Housing Prices](https://www.kaggle.com/datasets/camnugent/california-housing-prices/data) (Kaggle), derivado do censo dos EUA de 1990.
+
+Autor: Felipe Soares Oliveira

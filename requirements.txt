@@ -1,0 +1,15 @@
+# Dependências do app Streamlit (Streamlit Community Cloud, Python 3.12).
+# As versões são as do ambiente em que os modelos foram treinados; o scikit-learn
+# precisa ser 1.5.x, pois os .joblib não abrem em versões a partir da 1.7.
+streamlit==1.37.1
+pydeck==0.9.1
+numpy==2.1.0
+pandas==2.2.2
+pyarrow==17.0.0
+scikit-learn==1.5.1
+scipy==1.14.1
+joblib==1.4.2
+geopandas==1.0.1
+shapely==2.0.6
+pyproj==3.6.1
+pyogrio==0.9.0

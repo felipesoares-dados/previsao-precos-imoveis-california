@@ -7,12 +7,7 @@ import streamlit as st
 
 from joblib import load
 
-from notebooks.src.config import DADOS_GEO_MEDIAN, DADOS_LIMPOS, MODELO_FINAL
-
-@st.cache_data
-def carregar_dados_limpos():
-    return pd.read_parquet(DADOS_LIMPOS)
-
+from notebooks.src.config import DADOS_GEO_MEDIAN, MODELO_FINAL
 
 @st.cache_data
 def carregar_dados_geo():
@@ -54,7 +49,6 @@ def carregar_modelo():
     return load(MODELO_FINAL)
 
 
-df = carregar_dados_limpos()
 gdf_geo = carregar_dados_geo()
 modelo = carregar_modelo()
 
@@ -121,8 +115,8 @@ with coluna1:
 
 with coluna2:
     view_state = pdk.ViewState(
-        latitude=float(df["latitude"].mean()),
-        longitude=float(df["longitude"].mean()),
+        latitude=float(dados_condado["latitude"].mean()),
+        longitude=float(dados_condado["longitude"].mean()),
         zoom=5,
         min_zoom=4,
         max_zoom=15,

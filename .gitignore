@@ -1,5 +1,6 @@
 # Este projeto
-/dados/
+/dados/*
+!/dados/gdf_counties.parquet
 /notebooks/arquivo/
 
 # Mac OS-specific storage files

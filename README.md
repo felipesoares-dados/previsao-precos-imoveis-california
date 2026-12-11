@@ -37,11 +37,13 @@ O que os notebooks mostram:
 ```
 ├── .env.exemplo
 ├── .gitignore
-├── ambiente.yml            <- Ambiente conda com as versões usadas
+├── ambiente.yml            <- Ambiente conda para rodar os notebooks e o app
+├── home.py                 <- Aplicativo Streamlit
+├── requirements.txt        <- Dependências do app na nuvem (Streamlit Community Cloud)
 ├── LICENSE
 ├── README.md
 │
-├── dados/                  <- Não versionada (ver "Como reproduzir")
+├── dados/                  <- Só o gdf_counties.parquet (usado pelo app) está no repositório
 │
 ├── modelos/
 │   ├── ridge_holdout_target_quantile.joblib    <- Modelo final deste projeto (notebook 04)
@@ -72,7 +74,7 @@ Cada notebook termina com uma seção de conclusões.
    conda activate previsao-precos-imoveis-california
    ```
 
-2. Coloque na pasta `dados/` os arquivos de entrada (a pasta não está no repositório):
+2. Coloque na pasta `dados/` os arquivos de entrada (o `gdf_counties.parquet`, com as medianas por condado e os polígonos, vem do material do curso e já está no repositório, pois o app depende dele):
    - `housing.csv.zip`: o dataset *California Housing Prices* compactado (ver Créditos);
    - `california_counties.geojson`: contornos dos condados da Califórnia, usado no notebook 03.
 
@@ -80,7 +82,19 @@ Cada notebook termina com uma seção de conclusões.
    que o 03 e o 04 leem. Os resultados são determinísticos (`random_state = 42`).
 
 O modelo salvo só carrega de forma confiável com as versões do `ambiente.yml`, principalmente a do
-scikit-learn.
+scikit-learn (1.5.1, no Python 3.12). Em versões a partir da 1.7 o arquivo `.joblib` não abre.
+
+## Aplicativo
+
+O `home.py` é um app em Streamlit: você escolhe o condado, ajusta a idade dos imóveis e a renda média e clica em **Prever preço**. O mapa destaca o condado escolhido e colore os demais pelo valor mediano das casas. As características do condado (cômodos, população, domicílios, proximidade do oceano) vêm das medianas do próprio condado.
+
+Para rodar localmente, com o ambiente ativo:
+
+```bash
+streamlit run home.py
+```
+
+Versão publicada: https://previsao-precos-imoveis-california.streamlit.app
 
 ## Decisões técnicas
 
@@ -100,7 +114,7 @@ scikit-learn.
 ## Próximos passos
 
 - Comparar com um modelo baseado em árvores (como gradient boosting).
-- Aplicativo interativo em Streamlit: escolher o condado, ajustar renda e idade das casas e ver a estimativa no mapa (planejado).
+- Permitir informar as características do imóvel (cômodos, população) em vez de usar as medianas do condado.
 
 ## Créditos
 
